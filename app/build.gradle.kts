@@ -12,12 +12,9 @@ val localProps = Properties().apply {
 }
 val qweatherKey: String = localProps.getProperty("QWEATHER_KEY") ?: ""
 
-// release 签名从项目属性注入（本地 -P 参数 / CI 环境变量转 -P），keystore 与密码永不入库。
-// 未提供时 release 包不签名（本地调试用 debug 包即可）。
-val releaseStoreFile: String? = providers.gradleProperty("RELEASE_STORE_FILE").orNull
-val releaseStorePassword: String? = providers.gradleProperty("RELEASE_STORE_PASSWORD").orNull
-val releaseKeyAlias: String? = providers.gradleProperty("RELEASE_KEY_ALIAS").orNull
-val releaseKeyPassword: String? = providers.gradleProperty("RELEASE_KEY_PASSWORD").orNull
+// release 签名只从环境变量读（本地/CI 同一套变量名），keystore 与密码永不入库。
+// 未设置 RELEASE_KEYSTORE_PATH 时 release 产物为 unsigned，不影响 debug/本地开发。
+val releaseKeystorePath: String? = System.getenv("RELEASE_KEYSTORE_PATH")
 
 android {
     namespace = "me.jegxiao.temprain"
@@ -29,8 +26,8 @@ android {
         applicationId = "me.jegxiao.temprain"
         minSdk = 24
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -42,21 +39,21 @@ android {
     }
 
     signingConfigs {
-        if (releaseStoreFile != null) {
-            create("release") {
-                storeFile = file(releaseStoreFile)
-                storePassword = releaseStorePassword
-                keyAlias = releaseKeyAlias
-                keyPassword = releaseKeyPassword
+        create("release") {
+            if (!releaseKeystorePath.isNullOrBlank()) {
+                storeFile = file(releaseKeystorePath)
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
             }
         }
     }
 
     buildTypes {
         release {
-            if (releaseStoreFile != null) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            signingConfigs.findByName("release")
+                ?.takeIf { it.storeFile != null }
+                ?.let { signingConfig = it }
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
