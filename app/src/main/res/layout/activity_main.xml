@@ -289,6 +289,41 @@
             android:background="#6E7681"
             android:text="⚙️ 后台保活设置（点此开启自启动）" />
 
+        <!-- 版本与更新 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical">
+
+            <Button
+                android:id="@+id/btn_check_update"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="#3FB950"
+                android:text="🔄 检查更新" />
+
+            <TextView
+                android:id="@+id/text_version"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="v?"
+                android:textColor="#8B949E"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/text_update_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text=""
+            android:textColor="#8B949E"
+            android:textSize="12sp" />
+
         <!-- 说明 -->
         <TextView
             android:layout_width="match_parent"

@@ -17,6 +17,7 @@
 - **测试模式**：温度滑块（-40~40°C）+ 雨/雪复选框，随时模拟任意天气组合查看配色效果
 - **后台常驻**：前台服务（常驻通知，最低重要性静音）在 APP 退到后台后继续刷新小组件与拉取数据；开机自启
 - **刷新频率**：实时天气与 24h 预报均每 10 分钟一次（与配套的 ESP32 灯板固件完全一致，每日约 288 次请求）
+- **应用内检查更新**：APP 内一键查询 GitHub 最新 Release，发现新版本可直接下载并拉起系统安装器（需允许「安装未知应用」）
 
 ## 下载安装
 
@@ -82,6 +83,13 @@ val CITIES = listOf(
 - 国产 ROM（荣耀/华为等）需在「应用启动管理」中允许自启动与后台活动，APP 内的「后台保活设置」按钮可直接跳转应用详情
 - 常驻通知是前台服务的机制要求，无法隐藏；通知渠道已设为最低重要性，不会发声
 
+### 应用内更新与本地签名
+
+- Release APK 由 CI 用固定 keystore 签名；APP 内「检查更新」按钮查询 GitHub 最新 Release，发现新版本后下载到缓存并拉起系统安装器
+- Android 只允许**同签名**覆盖安装。本地开发时在项目根放 `keystore.properties`（`storeFile` / `storePassword` / `keyAlias` / `keyPassword` 四项，该文件已 git 忽略），Android Studio Run 出的 debug 包会自动复用发布签名，可与 GitHub Release APK 互相覆盖、保留数据
+- 没有 `keystore.properties` 时 debug 包回退系统默认调试签名（仅影响本机调试，不影响发布）
+- 从旧版「默认调试签名」包首次切到发布签名仍需卸载一次
+
 ### 安全边界
 
 - API Key 只存在于你本机的 `local.properties`，编译后进入你自用的 APK；请勿把含 Key 的 APK 分发给他人（APK 可被反编译读出 Key）
@@ -104,6 +112,7 @@ val CITIES = listOf(
 - **Test mode**: temperature slider (−40~40°C) plus rain/snow checkboxes to preview any weather combination
 - **Background persistence**: a foreground service (silent, lowest-importance notification) keeps the widget updated after leaving the app; auto-start on boot
 - **Refresh rate**: both `weather/now` and `weather/24h` are polled every 10 minutes, identical to the companion ESP32 board firmware (~288 requests/day)
+- **In-app update check**: one tap queries the latest GitHub Release; a new version can be downloaded and handed to the system installer (requires "install unknown apps" permission)
 
 ## Download
 
@@ -168,6 +177,13 @@ val CITIES = listOf(
 - Add via long-press on the home screen → Widgets → TempRain; grant "exact alarm" in system settings (off by default on Android 13+)
 - On Chinese ROMs (Honor/Huawei etc.), allow auto-start and background activity in "App launch management"; the "keep-alive settings" button inside the app jumps straight to the app info page
 - The persistent notification is required by the foreground-service mechanism and cannot be hidden; its channel is lowest-importance and silent
+
+### In-app updates & local signing
+
+- Release APKs are signed by CI with a fixed keystore; the in-app "check for updates" button queries the latest GitHub Release, downloads it to cache and hands it to the system installer
+- Android only allows overwriting an install with the **same signature**. For local development, drop a `keystore.properties` in the project root (`storeFile` / `storePassword` / `keyAlias` / `keyPassword`, git-ignored); debug builds from Android Studio then reuse the release signature and can overwrite (and be overwritten by) GitHub Release APKs, keeping app data
+- Without `keystore.properties` the debug build falls back to the default debug signature (local testing only, does not affect releases)
+- The one-time switch from an old default-debug-signed install to the release signature still requires an uninstall
 
 ### Security
 

@@ -180,6 +180,92 @@ class MainActivity : Activity() {
                 android.widget.Toast.makeText(this, "请到系统设置手动允许自启动", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
+
+        // 版本与自更新
+        setupUpdateChecker()
+    }
+
+    // ==================== 检查更新 ====================
+    private var latestRelease: UpdateChecker.ReleaseInfo? = null
+    private var downloadedApk: java.io.File? = null
+
+    private fun setupUpdateChecker() {
+        val btn = findViewById<Button>(R.id.btn_check_update)
+        val status = findViewById<TextView>(R.id.text_update_status)
+        findViewById<TextView>(R.id.text_version).text = "v${BuildConfig.VERSION_NAME}"
+
+        btn.setOnClickListener {
+            when {
+                downloadedApk != null -> installDownloaded(btn, status)
+                latestRelease != null -> downloadUpdate(btn, status)
+                else -> checkForUpdate(btn, status)
+            }
+        }
+    }
+
+    private fun checkForUpdate(btn: Button, status: TextView) {
+        btn.isEnabled = false
+        status.text = "正在检查…"
+        Thread {
+            try {
+                val info = UpdateChecker.fetchLatest()
+                onUi {
+                    btn.isEnabled = true
+                    if (UpdateChecker.isNewer(info.version, BuildConfig.VERSION_NAME)) {
+                        latestRelease = info
+                        status.text = "发现新版本 v${info.version}（当前 v${BuildConfig.VERSION_NAME}）"
+                        btn.text = "⬇️ 下载 v${info.version}"
+                    } else {
+                        status.text = "已是最新版本 v${BuildConfig.VERSION_NAME}"
+                    }
+                }
+            } catch (e: Exception) {
+                onUi {
+                    btn.isEnabled = true
+                    status.text = "检查失败：${e.message}"
+                }
+            }
+        }.start()
+    }
+
+    private fun downloadUpdate(btn: Button, status: TextView) {
+        val info = latestRelease ?: return
+        btn.isEnabled = false
+        status.text = "正在下载 v${info.version}…"
+        Thread {
+            try {
+                val apk = UpdateChecker.download(this, info) { done, total ->
+                    if (total > 0) {
+                        val pct = (done * 100 / total).toInt()
+                        onUi { status.text = "下载中 $pct%（v${info.version}）" }
+                    }
+                }
+                onUi {
+                    btn.isEnabled = true
+                    downloadedApk = apk
+                    btn.text = "📦 安装 v${info.version}"
+                    status.text = "下载完成，点击安装"
+                }
+            } catch (e: Exception) {
+                onUi {
+                    btn.isEnabled = true
+                    status.text = "下载失败：${e.message}"
+                }
+            }
+        }.start()
+    }
+
+    private fun installDownloaded(btn: Button, status: TextView) {
+        val apk = downloadedApk ?: return
+        if (!UpdateChecker.canInstall(this)) {
+            status.text = "请允许本应用安装未知应用，返回后再点一次"
+            UpdateChecker.openUnknownSourcesSettings(this)
+            return
+        }
+        if (BuildConfig.DEBUG && !BuildConfig.DEBUG_RELEASE_SIGNED) {
+            status.text = "当前是调试包且未复用发布签名，安装前需先卸载旧版"
+        }
+        UpdateChecker.install(this, apk)
     }
 
     // ==================== 调色盘 ====================

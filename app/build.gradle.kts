@@ -12,9 +12,21 @@ val localProps = Properties().apply {
 }
 val qweatherKey: String = localProps.getProperty("QWEATHER_KEY") ?: ""
 
-// release 签名只从环境变量读（本地/CI 同一套变量名），keystore 与密码永不入库。
-// 未设置 RELEASE_KEYSTORE_PATH 时 release 产物为 unsigned，不影响 debug/本地开发。
-val releaseKeystorePath: String? = System.getenv("RELEASE_KEYSTORE_PATH")
+// 签名来源（优先级）：
+//   1) 项目根 keystore.properties（Android Studio 直接 Run 用；本地文件，已 git 忽略）
+//   2) RELEASE_* 环境变量（CI 用）
+// keystore 路径与密码绝不写进仓库。
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signingValue(propKey: String, envKey: String): String? =
+    keystoreProps.getProperty(propKey)?.takeIf { it.isNotBlank() } ?: System.getenv(envKey)
+
+val releaseStoreFile: String? = signingValue("storeFile", "RELEASE_KEYSTORE_PATH")
+val releaseStorePassword: String? = signingValue("storePassword", "RELEASE_KEYSTORE_PASSWORD")
+val releaseKeyAlias: String? = signingValue("keyAlias", "RELEASE_KEY_ALIAS")
+val releaseKeyPassword: String? = signingValue("keyPassword", "RELEASE_KEY_PASSWORD")
 
 android {
     namespace = "me.jegxiao.temprain"
@@ -26,12 +38,14 @@ android {
         applicationId = "me.jegxiao.temprain"
         minSdk = 24
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "QWEATHER_KEY", "\"$qweatherKey\"")
+        // debug 包是否复用 release 签名（APP 内自更新据此判断能否直接覆盖安装）
+        buildConfigField("boolean", "DEBUG_RELEASE_SIGNED", "false")
     }
 
     buildFeatures {
@@ -40,16 +54,26 @@ android {
 
     signingConfigs {
         create("release") {
-            if (!releaseKeystorePath.isNullOrBlank()) {
-                storeFile = file(releaseKeystorePath)
-                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
-                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            if (!releaseStoreFile.isNullOrBlank()) {
+                storeFile = file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }
 
     buildTypes {
+        debug {
+            // 有 release 签名时，debug 包也用它 —— Android Studio Run 出来的包与
+            // GitHub Release APK 同签名，可互相覆盖安装、保留应用数据（分册规范）。
+            signingConfigs.findByName("release")
+                ?.takeIf { it.storeFile != null }
+                ?.let {
+                    signingConfig = it
+                    buildConfigField("boolean", "DEBUG_RELEASE_SIGNED", "true")
+                }
+        }
         release {
             signingConfigs.findByName("release")
                 ?.takeIf { it.storeFile != null }
