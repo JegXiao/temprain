@@ -202,18 +202,19 @@ class MainActivity : Activity() {
             }
         }
 
-        // 浏览器兜底：GitHub API 在部分网络下不可达时，直接打开下载链接
+        // 浏览器兜底：GitHub API 在部分网络下不可达时，打开 Releases 页面
+        // （先让用户看到版本说明，再自行下载，不直接跳 APK 直链）
         findViewById<Button>(R.id.btn_open_in_browser).setOnClickListener {
             try {
                 startActivity(
                     android.content.Intent(
                         android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse(UpdateChecker.APK_DIRECT_URL)
+                        android.net.Uri.parse(UpdateChecker.RELEASES_PAGE_URL)
                     )
                 )
             } catch (e: Exception) {
                 android.widget.Toast.makeText(
-                    this, "没有可用的浏览器：${UpdateChecker.APK_DIRECT_URL}",
+                    this, "没有可用的浏览器：${UpdateChecker.RELEASES_PAGE_URL}",
                     android.widget.Toast.LENGTH_LONG
                 ).show()
             }

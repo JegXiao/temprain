@@ -25,9 +25,8 @@ object UpdateChecker {
     private const val API_URL = "https://api.github.com/repos/$OWNER/$REPO/releases/latest"
     private const val UA = "TempRain-Android"
 
-    /** 浏览器兜底入口：GitHub 在部分网络下不可达时，直接交给浏览器 */
+    /** 浏览器兜底入口：给 Releases 页面（可先看版本说明再下载），不直接给 APK 直链 */
     const val RELEASES_PAGE_URL = "https://github.com/$OWNER/$REPO/releases/latest"
-    const val APK_DIRECT_URL = "https://github.com/$OWNER/$REPO/releases/latest/download/TempRain.apk"
 
     data class ReleaseInfo(
         val tag: String,
