@@ -315,6 +315,14 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/btn_open_in_browser"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="#6E7681"
+            android:text="🌐 在浏览器中打开（GitHub 访问失败时用）" />
+
         <TextView
             android:id="@+id/text_update_status"
             android:layout_width="match_parent"

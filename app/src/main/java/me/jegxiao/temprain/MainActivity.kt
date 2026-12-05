@@ -201,6 +201,23 @@ class MainActivity : Activity() {
                 else -> checkForUpdate(btn, status)
             }
         }
+
+        // 浏览器兜底：GitHub API 在部分网络下不可达时，直接打开下载链接
+        findViewById<Button>(R.id.btn_open_in_browser).setOnClickListener {
+            try {
+                startActivity(
+                    android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(UpdateChecker.APK_DIRECT_URL)
+                    )
+                )
+            } catch (e: Exception) {
+                android.widget.Toast.makeText(
+                    this, "没有可用的浏览器：${UpdateChecker.APK_DIRECT_URL}",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     }
 
     private fun checkForUpdate(btn: Button, status: TextView) {
